@@ -22,3 +22,17 @@ export function deriveUserIdTypesFromColumns(
     .map((u) => u.userIdType)
     .filter((id) => activeColumns.has(id));
 }
+
+// Throws if any selected id type isn't one of the fact table's userIdTypes.
+export function validateAggregatedFactTableIdTypes(
+  aggregatedFactTableIdTypes: string[],
+  userIdTypes: string[],
+): void {
+  for (const idType of aggregatedFactTableIdTypes) {
+    if (!userIdTypes.includes(idType)) {
+      throw new Error(
+        `Invalid aggregatedFactTableIdTypes entry "${idType}": must be one of the fact table's userIdTypes`,
+      );
+    }
+  }
+}
