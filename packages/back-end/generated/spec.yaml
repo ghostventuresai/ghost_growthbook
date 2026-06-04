@@ -109,6 +109,12 @@ servers:
     description: GrowthBook Cloud
   - url: https://{domain}/api
     description: Self-hosted GrowthBook
+    variables:
+      domain:
+        default: localhost:3100
+        description: >-
+          The host (and optional port) of your self-hosted GrowthBook API
+          server, e.g. `growthbook.example.com` or `localhost:3100`.
 tags:
   - name: projects
     x-displayName: Projects
@@ -352,18 +358,15 @@ tags:
   - name: FactTableFilter_model
     x-displayName: Fact Table Filter
     description: <SchemaDefinition schemaRef="#/components/schemas/FactTableFilter" />
-  - name: Feature_model
-    x-displayName: Feature
-    description: <SchemaDefinition schemaRef="#/components/schemas/Feature" />
   - name: FeatureBaseRule_model
     x-displayName: Feature Base Rule
     description: <SchemaDefinition schemaRef="#/components/schemas/FeatureBaseRule" />
   - name: FeatureDefinition_model
     x-displayName: Feature Definition
     description: <SchemaDefinition schemaRef="#/components/schemas/FeatureDefinition" />
-  - name: FeatureEnvironment_model
-    x-displayName: Feature Environment
-    description: <SchemaDefinition schemaRef="#/components/schemas/FeatureEnvironment" />
+  - name: FeatureEnvironmentV1_model
+    x-displayName: Feature Environment V1
+    description: <SchemaDefinition schemaRef="#/components/schemas/FeatureEnvironmentV1" />
   - name: FeatureEnvironmentV2_model
     x-displayName: Feature Environment V2
     description: <SchemaDefinition schemaRef="#/components/schemas/FeatureEnvironmentV2" />
@@ -380,18 +383,23 @@ tags:
   - name: FeatureForceRule_model
     x-displayName: Feature Force Rule
     description: <SchemaDefinition schemaRef="#/components/schemas/FeatureForceRule" />
-  - name: FeatureRevision_model
-    x-displayName: Feature Revision
-    description: <SchemaDefinition schemaRef="#/components/schemas/FeatureRevision" />
+  - name: FeatureRevisionSummary_model
+    x-displayName: Feature Revision Summary
+    description: >-
+      <SchemaDefinition schemaRef="#/components/schemas/FeatureRevisionSummary"
+      />
+  - name: FeatureRevisionV1_model
+    x-displayName: Feature Revision V1
+    description: <SchemaDefinition schemaRef="#/components/schemas/FeatureRevisionV1" />
   - name: FeatureRevisionV2_model
     x-displayName: Feature Revision V2
     description: <SchemaDefinition schemaRef="#/components/schemas/FeatureRevisionV2" />
   - name: FeatureRolloutRule_model
     x-displayName: Feature Rollout Rule
     description: <SchemaDefinition schemaRef="#/components/schemas/FeatureRolloutRule" />
-  - name: FeatureRule_model
-    x-displayName: Feature Rule
-    description: <SchemaDefinition schemaRef="#/components/schemas/FeatureRule" />
+  - name: FeatureRuleV1_model
+    x-displayName: Feature Rule V1
+    description: <SchemaDefinition schemaRef="#/components/schemas/FeatureRuleV1" />
   - name: FeatureRuleV2_model
     x-displayName: Feature Rule V2
     description: <SchemaDefinition schemaRef="#/components/schemas/FeatureRuleV2" />
@@ -400,12 +408,17 @@ tags:
     description: >-
       <SchemaDefinition schemaRef="#/components/schemas/FeatureSafeRolloutRule"
       />
+  - name: FeatureV1_model
+    x-displayName: Feature V1
+    description: <SchemaDefinition schemaRef="#/components/schemas/FeatureV1" />
   - name: FeatureV2_model
     x-displayName: Feature V2
     description: <SchemaDefinition schemaRef="#/components/schemas/FeatureV2" />
-  - name: FeatureWithRevisions_model
-    x-displayName: Feature With Revisions
-    description: <SchemaDefinition schemaRef="#/components/schemas/FeatureWithRevisions" />
+  - name: FeatureWithRevisionsV1_model
+    x-displayName: Feature With Revisions V1
+    description: >-
+      <SchemaDefinition schemaRef="#/components/schemas/FeatureWithRevisionsV1"
+      />
   - name: FeatureWithRevisionsV2_model
     x-displayName: Feature With Revisions V2
     description: >-
@@ -537,6 +550,7 @@ paths:
         - $ref: '#/components/parameters/skipPagination'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -546,7 +560,7 @@ paths:
                       features:
                         type: array
                         items:
-                          $ref: '#/components/schemas/Feature'
+                          $ref: '#/components/schemas/FeatureV1'
                     required:
                       - features
                     additionalProperties: false
@@ -1314,13 +1328,14 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   feature:
-                    $ref: '#/components/schemas/Feature'
+                    $ref: '#/components/schemas/FeatureV1'
                 required:
                   - feature
                 additionalProperties: false
@@ -1344,13 +1359,14 @@ paths:
         - $ref: '#/components/parameters/withRevisions'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   feature:
-                    $ref: '#/components/schemas/FeatureWithRevisions'
+                    $ref: '#/components/schemas/FeatureWithRevisionsV1'
                 required:
                   - feature
                 additionalProperties: false
@@ -2126,13 +2142,14 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   feature:
-                    $ref: '#/components/schemas/Feature'
+                    $ref: '#/components/schemas/FeatureV1'
                 required:
                   - feature
                 additionalProperties: false
@@ -2163,6 +2180,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
@@ -2240,13 +2258,14 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   feature:
-                    $ref: '#/components/schemas/Feature'
+                    $ref: '#/components/schemas/FeatureV1'
                 required:
                   - feature
                 additionalProperties: false
@@ -2296,13 +2315,14 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   feature:
-                    $ref: '#/components/schemas/Feature'
+                    $ref: '#/components/schemas/FeatureV1'
                 required:
                   - feature
                 additionalProperties: false
@@ -2328,6 +2348,7 @@ paths:
         - $ref: '#/components/parameters/projectId'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -2353,6 +2374,7 @@ paths:
         - $ref: '#/components/parameters/ids'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -2393,6 +2415,7 @@ paths:
         - $ref: '#/components/parameters/mine'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -2401,7 +2424,7 @@ paths:
                   revisions:
                     type: array
                     items:
-                      $ref: '#/components/schemas/FeatureRevision'
+                      $ref: '#/components/schemas/FeatureRevisionV1'
                   limit:
                     type: integer
                   offset:
@@ -2453,6 +2476,7 @@ paths:
         - $ref: '#/components/parameters/author'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -2461,7 +2485,7 @@ paths:
                   revisions:
                     type: array
                     items:
-                      $ref: '#/components/schemas/FeatureRevision'
+                      $ref: '#/components/schemas/FeatureRevisionV1'
                   limit:
                     type: integer
                   offset:
@@ -2526,13 +2550,14 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   revision:
-                    $ref: '#/components/schemas/FeatureRevision'
+                    $ref: '#/components/schemas/FeatureRevisionV1'
                 required:
                   - revision
                 additionalProperties: false
@@ -2588,13 +2613,14 @@ paths:
               - type: boolean
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   revision:
-                    $ref: '#/components/schemas/FeatureRevision'
+                    $ref: '#/components/schemas/FeatureRevisionV1'
                 required:
                   - revision
                 additionalProperties: false
@@ -2629,13 +2655,14 @@ paths:
         - $ref: '#/components/parameters/version'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   revision:
-                    $ref: '#/components/schemas/FeatureRevision'
+                    $ref: '#/components/schemas/FeatureRevisionV1'
                 required:
                   - revision
                 additionalProperties: false
@@ -2795,13 +2822,14 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   revision:
-                    $ref: '#/components/schemas/FeatureRevision'
+                    $ref: '#/components/schemas/FeatureRevisionV1'
                 required:
                   - revision
                 additionalProperties: false
@@ -2863,13 +2891,14 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   revision:
-                    $ref: '#/components/schemas/FeatureRevision'
+                    $ref: '#/components/schemas/FeatureRevisionV1'
                 required:
                   - revision
                 additionalProperties: false
@@ -2942,13 +2971,14 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   revision:
-                    $ref: '#/components/schemas/FeatureRevision'
+                    $ref: '#/components/schemas/FeatureRevisionV1'
                 required:
                   - revision
                 additionalProperties: false
@@ -3020,13 +3050,14 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   revision:
-                    $ref: '#/components/schemas/FeatureRevision'
+                    $ref: '#/components/schemas/FeatureRevisionV1'
                 required:
                   - revision
                 additionalProperties: false
@@ -3086,13 +3117,14 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   revision:
-                    $ref: '#/components/schemas/FeatureRevision'
+                    $ref: '#/components/schemas/FeatureRevisionV1'
                 required:
                   - revision
                 additionalProperties: false
@@ -3155,13 +3187,14 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   revision:
-                    $ref: '#/components/schemas/FeatureRevision'
+                    $ref: '#/components/schemas/FeatureRevisionV1'
                 required:
                   - revision
                 additionalProperties: false
@@ -3952,13 +3985,14 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   revision:
-                    $ref: '#/components/schemas/FeatureRevision'
+                    $ref: '#/components/schemas/FeatureRevisionV1'
                 required:
                   - revision
                 additionalProperties: false
@@ -4547,13 +4581,14 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   revision:
-                    $ref: '#/components/schemas/FeatureRevision'
+                    $ref: '#/components/schemas/FeatureRevisionV1'
                 required:
                   - revision
                 additionalProperties: false
@@ -4614,13 +4649,14 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   revision:
-                    $ref: '#/components/schemas/FeatureRevision'
+                    $ref: '#/components/schemas/FeatureRevisionV1'
                 required:
                   - revision
                 additionalProperties: false
@@ -4687,13 +4723,14 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   revision:
-                    $ref: '#/components/schemas/FeatureRevision'
+                    $ref: '#/components/schemas/FeatureRevisionV1'
                 required:
                   - revision
                 additionalProperties: false
@@ -5154,13 +5191,14 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   revision:
-                    $ref: '#/components/schemas/FeatureRevision'
+                    $ref: '#/components/schemas/FeatureRevisionV1'
                 required:
                   - revision
                 additionalProperties: false
@@ -5220,13 +5258,14 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   revision:
-                    $ref: '#/components/schemas/FeatureRevision'
+                    $ref: '#/components/schemas/FeatureRevisionV1'
                 required:
                   - revision
                 additionalProperties: false
@@ -5271,13 +5310,14 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   revision:
-                    $ref: '#/components/schemas/FeatureRevision'
+                    $ref: '#/components/schemas/FeatureRevisionV1'
                 required:
                   - revision
                 additionalProperties: false
@@ -5330,13 +5370,14 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   revision:
-                    $ref: '#/components/schemas/FeatureRevision'
+                    $ref: '#/components/schemas/FeatureRevisionV1'
                 required:
                   - revision
                 additionalProperties: false
@@ -5373,6 +5414,7 @@ paths:
         - $ref: '#/components/parameters/version'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -5447,13 +5489,14 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   revision:
-                    $ref: '#/components/schemas/FeatureRevision'
+                    $ref: '#/components/schemas/FeatureRevisionV1'
                 required:
                   - revision
                 additionalProperties: false
@@ -5500,13 +5543,14 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   revision:
-                    $ref: '#/components/schemas/FeatureRevision'
+                    $ref: '#/components/schemas/FeatureRevisionV1'
                 required:
                   - revision
                 additionalProperties: false
@@ -5551,13 +5595,14 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   revision:
-                    $ref: '#/components/schemas/FeatureRevision'
+                    $ref: '#/components/schemas/FeatureRevisionV1'
                 required:
                   - revision
                 additionalProperties: false
@@ -5610,13 +5655,14 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   revision:
-                    $ref: '#/components/schemas/FeatureRevision'
+                    $ref: '#/components/schemas/FeatureRevisionV1'
                 required:
                   - revision
                 additionalProperties: false
@@ -5645,6 +5691,7 @@ paths:
         - $ref: '#/components/parameters/skipPagination'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -6151,6 +6198,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -6177,6 +6225,7 @@ paths:
         - $ref: '#/components/parameters/withRevisions'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -6696,6 +6745,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -6727,6 +6777,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
@@ -6793,6 +6844,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -6833,6 +6885,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -6859,6 +6912,7 @@ paths:
         - $ref: '#/components/parameters/projectId'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -6880,6 +6934,7 @@ paths:
         - $ref: '#/components/parameters/ids'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -7018,6 +7073,7 @@ paths:
               - type: boolean
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -7074,6 +7130,7 @@ paths:
         - $ref: '#/components/parameters/mine'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -7139,6 +7196,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -7200,6 +7258,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -7235,6 +7294,7 @@ paths:
         - $ref: '#/components/parameters/version'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -7387,6 +7447,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -7450,6 +7511,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -7531,6 +7593,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -7605,6 +7668,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -7668,6 +7732,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -7734,6 +7799,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -8245,6 +8311,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -8843,6 +8910,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -8905,6 +8973,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
@@ -8974,6 +9043,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -9441,6 +9511,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -9505,6 +9576,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
@@ -9548,6 +9620,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -9597,6 +9670,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -9630,6 +9704,7 @@ paths:
         - $ref: '#/components/parameters/version'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -9742,6 +9817,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -9789,6 +9865,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -9830,6 +9907,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -9880,6 +9958,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -9905,6 +9984,7 @@ paths:
         - archetypes
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -9960,6 +10040,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -9985,6 +10066,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -10037,6 +10119,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -10063,6 +10146,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
@@ -10103,6 +10187,7 @@ paths:
               - stopped
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -10612,6 +10697,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -10671,6 +10757,7 @@ paths:
               - stopped
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -10700,6 +10787,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -11213,6 +11301,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -11238,6 +11327,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -11275,6 +11365,7 @@ paths:
         - $ref: '#/components/parameters/dimension'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -11320,6 +11411,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -11369,6 +11461,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -11459,6 +11552,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -11509,6 +11603,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -11577,6 +11672,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -11636,6 +11732,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -11706,6 +11803,7 @@ paths:
         - $ref: '#/components/parameters/projectId'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -11739,6 +11837,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -11804,6 +11903,7 @@ paths:
               additionalProperties: {}
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -11841,6 +11941,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -11869,6 +11970,7 @@ paths:
         - $ref: '#/components/parameters/datasourceId'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -12272,6 +12374,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -12297,6 +12400,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -12684,6 +12788,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -12710,6 +12815,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
@@ -12759,6 +12865,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -12788,6 +12895,7 @@ paths:
         - $ref: '#/components/parameters/datasourceId'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -12888,6 +12996,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -12915,6 +13024,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -13008,6 +13118,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -13034,6 +13145,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
@@ -13063,6 +13175,7 @@ paths:
         - $ref: '#/components/parameters/datasourceId'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -13133,6 +13246,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -13160,6 +13274,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -13223,6 +13338,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -13249,6 +13365,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
@@ -13278,6 +13395,7 @@ paths:
         - $ref: '#/components/parameters/offset'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -13365,6 +13483,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -13392,6 +13511,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -13452,6 +13572,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -13478,6 +13599,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
@@ -13503,6 +13625,7 @@ paths:
         - environments
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -13558,6 +13681,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -13606,6 +13730,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -13632,6 +13757,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
@@ -13669,6 +13795,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -13746,6 +13873,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -13820,6 +13948,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -13846,6 +13975,7 @@ paths:
         - $ref: '#/components/parameters/property'
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
@@ -13876,6 +14006,7 @@ paths:
         - $ref: '#/components/parameters/multiOrg'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -13958,6 +14089,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -13983,6 +14115,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -14060,6 +14193,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -14085,6 +14219,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
@@ -14111,6 +14246,7 @@ paths:
         - $ref: '#/components/parameters/key'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -14139,6 +14275,7 @@ paths:
         - $ref: '#/components/parameters/projectId'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -14168,6 +14305,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -14198,6 +14336,7 @@ paths:
         - $ref: '#/components/parameters/dataSourceId'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -14226,6 +14365,7 @@ paths:
         - $ref: '#/components/parameters/includeExperiment'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -14331,6 +14471,7 @@ paths:
               additionalProperties: {}
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -14408,6 +14549,7 @@ paths:
               additionalProperties: {}
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -14446,8 +14588,6 @@ paths:
             schema:
               type: object
               properties:
-                id:
-                  type: string
                 description:
                   type: string
                 css:
@@ -14485,6 +14625,7 @@ paths:
               additionalProperties: {}
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -14515,6 +14656,7 @@ paths:
         - $ref: '#/components/parameters/offset'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -14600,6 +14742,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -14664,6 +14807,7 @@ paths:
               - type: boolean
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -14712,6 +14856,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -14778,6 +14923,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -14805,6 +14951,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
@@ -14831,6 +14978,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -14857,6 +15005,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -14925,6 +15074,7 @@ paths:
               - type: boolean
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -14994,6 +15144,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -15050,6 +15201,7 @@ paths:
               - type: boolean
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -15087,6 +15239,7 @@ paths:
         - $ref: '#/components/parameters/version'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -15159,6 +15312,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -15220,6 +15374,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -15284,6 +15439,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -15345,6 +15501,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -15409,6 +15566,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -15471,6 +15629,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -15515,6 +15674,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -15570,6 +15730,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -15607,6 +15768,7 @@ paths:
         - $ref: '#/components/parameters/version'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -15698,6 +15860,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -15743,6 +15906,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -15789,6 +15953,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -15842,6 +16007,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -15873,6 +16039,7 @@ paths:
         - $ref: '#/components/parameters/offset'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -15942,6 +16109,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -15987,6 +16155,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -16018,6 +16187,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema: {}
@@ -16039,6 +16209,7 @@ paths:
         - $ref: '#/components/parameters/projectId'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -16124,6 +16295,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -16151,6 +16323,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -16244,6 +16417,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -16270,6 +16444,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
@@ -16300,6 +16475,7 @@ paths:
         - $ref: '#/components/parameters/offset'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -16359,6 +16535,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -16388,6 +16565,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -16442,6 +16620,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -16471,6 +16650,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
@@ -16513,6 +16693,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -17017,6 +17198,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -17044,6 +17226,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -17539,6 +17722,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -17566,6 +17750,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
@@ -17660,6 +17845,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -18314,6 +18500,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -18397,6 +18584,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -18424,6 +18612,7 @@ paths:
         - $ref: '#/components/parameters/offset'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -18453,6 +18642,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -18484,6 +18674,7 @@ paths:
         - $ref: '#/components/parameters/globalRole'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -18556,6 +18747,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -18581,6 +18773,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
@@ -18606,6 +18799,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -18629,6 +18823,7 @@ paths:
         - settings
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -18658,6 +18853,7 @@ paths:
         - $ref: '#/components/parameters/tableId'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -18702,6 +18898,7 @@ paths:
               - rolled-back
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -19158,6 +19355,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -19208,6 +19406,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -19254,6 +19453,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -19302,6 +19502,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -19366,6 +19567,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -19419,6 +19621,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -19485,6 +19688,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -19534,6 +19738,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -19622,6 +19827,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -19684,6 +19890,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -19747,6 +19954,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -19854,6 +20062,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -19891,6 +20100,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -19973,6 +20183,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -20324,6 +20535,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -20737,6 +20949,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -21091,6 +21304,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -21493,6 +21707,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -21548,6 +21763,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -21582,6 +21798,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -21816,6 +22033,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -21841,6 +22059,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -21866,6 +22085,7 @@ paths:
         - $ref: '#/components/parameters/id'
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -21932,6 +22152,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -22170,6 +22391,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -22197,6 +22419,7 @@ paths:
         - $ref: '#/components/parameters/offset'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -22260,6 +22483,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -22293,6 +22517,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -22349,6 +22574,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -22386,6 +22612,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
@@ -22422,6 +22649,7 @@ paths:
         - $ref: '#/components/parameters/offset'
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -22479,6 +22707,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -22522,6 +22751,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema: {}
@@ -22545,6 +22775,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -22574,6 +22805,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
@@ -24930,6 +25162,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -25642,6 +25875,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -25664,6 +25898,7 @@ paths:
         - Dashboards
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -25696,6 +25931,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -25810,6 +26046,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -25838,6 +26075,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -25865,6 +26103,7 @@ paths:
         - $ref: '#/components/parameters/index'
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
@@ -25895,6 +26134,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -25989,6 +26229,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -26019,6 +26260,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -26048,6 +26290,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
@@ -26114,6 +26357,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -26179,6 +26423,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -26201,6 +26446,7 @@ paths:
         - MetricGroups
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -26233,6 +26479,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -26326,6 +26573,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -26356,6 +26604,7 @@ paths:
         - $ref: '#/components/parameters/deleteMembers'
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
@@ -26447,6 +26696,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -26469,6 +26719,7 @@ paths:
         - Teams
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -26515,6 +26766,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -26558,6 +26810,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
@@ -26589,6 +26842,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -26619,6 +26873,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
@@ -26788,6 +27043,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -26958,6 +27214,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -26987,6 +27244,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -27176,6 +27434,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -27467,6 +27726,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -28115,6 +28375,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -28789,6 +29050,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -29198,6 +29460,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -29228,6 +29491,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
@@ -29529,6 +29793,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -29827,6 +30092,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource created
           content:
             application/json:
               schema:
@@ -29850,6 +30116,7 @@ paths:
         - RampScheduleTemplates
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -29883,6 +30150,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Successful response
           content:
             application/json:
               schema:
@@ -29917,6 +30185,7 @@ paths:
             type: string
       responses:
         '200':
+          description: Resource deleted
           content:
             application/json:
               schema:
@@ -30398,6 +30667,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
+          description: Resource updated
           content:
             application/json:
               schema:
@@ -30811,7 +31081,7 @@ components:
           - required
           - never
   schemas:
-    Feature:
+    FeatureV1:
       type: object
       properties:
         id:
@@ -30855,7 +31125,7 @@ components:
           propertyNames:
             type: string
           additionalProperties:
-            $ref: '#/components/schemas/FeatureEnvironment'
+            $ref: '#/components/schemas/FeatureEnvironmentV1'
         prerequisites:
           description: Feature IDs. Each feature must evaluate to `true`
           type: array
@@ -30918,7 +31188,7 @@ components:
         - environments
         - revision
       additionalProperties: false
-    FeatureEnvironment:
+    FeatureEnvironmentV1:
       type: object
       properties:
         enabled:
@@ -30928,7 +31198,7 @@ components:
         rules:
           type: array
           items:
-            $ref: '#/components/schemas/FeatureRule'
+            $ref: '#/components/schemas/FeatureRuleV1'
         definition:
           description: A JSON stringified [FeatureDefinition](#tag/FeatureDefinition_model)
           type: string
@@ -30942,7 +31212,7 @@ components:
             rules:
               type: array
               items:
-                $ref: '#/components/schemas/FeatureRule'
+                $ref: '#/components/schemas/FeatureRuleV1'
             definition:
               description: >-
                 A JSON stringified
@@ -30958,7 +31228,7 @@ components:
         - defaultValue
         - rules
       additionalProperties: false
-    FeatureRule:
+    FeatureRuleV1:
       anyOf:
         - $ref: '#/components/schemas/FeatureForceRule'
         - $ref: '#/components/schemas/FeatureRolloutRule'
@@ -31582,17 +31852,17 @@ components:
         - hasMore
         - nextOffset
       additionalProperties: false
-    FeatureWithRevisions:
+    FeatureWithRevisionsV1:
       allOf:
-        - $ref: '#/components/schemas/Feature'
+        - $ref: '#/components/schemas/FeatureV1'
         - type: object
           properties:
             revisions:
               type: array
               items:
-                $ref: '#/components/schemas/FeatureRevision'
+                $ref: '#/components/schemas/FeatureRevisionV1'
           additionalProperties: false
-    FeatureRevision:
+    FeatureRevisionV1:
       type: object
       properties:
         featureId:
@@ -31623,7 +31893,7 @@ components:
           additionalProperties:
             type: array
             items:
-              $ref: '#/components/schemas/FeatureRule'
+              $ref: '#/components/schemas/FeatureRuleV1'
         definitions:
           type: object
           propertyNames:
@@ -32656,26 +32926,7 @@ components:
           items:
             type: string
         revision:
-          type: object
-          properties:
-            version:
-              type: integer
-            comment:
-              type: string
-            date:
-              format: date-time
-              type: string
-            createdBy:
-              type: string
-            publishedBy:
-              type: string
-          required:
-            - version
-            - comment
-            - date
-            - createdBy
-            - publishedBy
-          additionalProperties: false
+          $ref: '#/components/schemas/FeatureRevisionSummary'
         customFields:
           type: object
           propertyNames:
@@ -32715,7 +32966,7 @@ components:
       additionalProperties: false
     FeatureRuleV2:
       allOf:
-        - $ref: '#/components/schemas/FeatureRule'
+        - $ref: '#/components/schemas/FeatureRuleV1'
         - type: object
           properties:
             allEnvironments:
@@ -32756,6 +33007,27 @@ components:
       required:
         - enabled
         - defaultValue
+      additionalProperties: false
+    FeatureRevisionSummary:
+      type: object
+      properties:
+        version:
+          type: integer
+        comment:
+          type: string
+        date:
+          format: date-time
+          type: string
+        createdBy:
+          type: string
+        publishedBy:
+          type: string
+      required:
+        - version
+        - comment
+        - date
+        - createdBy
+        - publishedBy
       additionalProperties: false
     FeatureWithRevisionsV2:
       allOf:
@@ -43602,22 +43874,23 @@ x-tagGroups:
       - FactTable_model
       - FactTableColumn_model
       - FactTableFilter_model
-      - Feature_model
       - FeatureBaseRule_model
       - FeatureDefinition_model
-      - FeatureEnvironment_model
+      - FeatureEnvironmentV1_model
       - FeatureEnvironmentV2_model
       - FeatureExperimentRefRule_model
       - FeatureExperimentRule_model
       - FeatureForceRule_model
-      - FeatureRevision_model
+      - FeatureRevisionSummary_model
+      - FeatureRevisionV1_model
       - FeatureRevisionV2_model
       - FeatureRolloutRule_model
-      - FeatureRule_model
+      - FeatureRuleV1_model
       - FeatureRuleV2_model
       - FeatureSafeRolloutRule_model
+      - FeatureV1_model
       - FeatureV2_model
-      - FeatureWithRevisions_model
+      - FeatureWithRevisionsV1_model
       - FeatureWithRevisionsV2_model
       - InformationSchema_model
       - InformationSchemaTable_model
