@@ -192,7 +192,7 @@ export async function getExperiments(
 
   const hasArchived = includeArchived
     ? experiments.some((e) => e.archived)
-    : await hasArchivedExperiments(context, project);
+    : await hasArchivedExperiments(context, project, type);
 
   res.status(200).json({
     status: 200,
@@ -1482,6 +1482,11 @@ export async function postExperiment(
     context.permissions.throwPermissionError();
   }
 
+  // PR-8 Commit 4 dropped `"contextual-bandit"` from the experimentType
+  // enum; the CB premium-feature gate moved to
+  // POST /api/v1/contextual-bandits, which is now the only path to
+  // create or mutate a CB.
+
   // Opt-in attribute registration check (org-level setting).
   assertRegisteredAttributes(
     context,
@@ -1980,6 +1985,21 @@ export async function postExperiment(
         }
       });
     }
+  }
+
+  try {
+    await validateContextualBanditExperimentForSave(context, {
+      type: changes.type ?? experiment.type,
+      datasourceId: changes.datasource ?? experiment.datasource,
+      exposureQueryId: changes.exposureQueryId ?? experiment.exposureQueryId,
+      goalMetrics: changes.goalMetrics ?? experiment.goalMetrics,
+    });
+  } catch (e) {
+    res.status(400).json({
+      status: 400,
+      message: e instanceof Error ? e.message : String(e),
+    });
+    return;
   }
 
   const updated = await updateExperimentAndSync({
@@ -3070,6 +3090,16 @@ export async function deleteExperiment(
       // This is not a fatal error, so don't block the request from happening
       logger.warn(e, "Error removing experiment from holdout");
     }
+  }
+
+  // Cascade-delete the paired CB doc if one exists. Post-decoupling
+  // CBs are no longer keyed by an experiment FK in their primary
+  // identity, but the legacy `experiment` field still serves as a
+  // fallback lookup until Commits 5–6 remove the bridge entirely.
+  try {
+    await context.models.contextualBandits.deleteForExperiment(experiment.id);
+  } catch (e) {
+    logger.warn(e, "Error cascade-deleting CB doc for experiment");
   }
 
   await req.audit({

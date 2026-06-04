@@ -10,6 +10,7 @@ import { useDefinitions } from "@/services/DefinitionsContext";
 import { useUser } from "@/services/UserContext";
 import { getHonoredPrecomputedUnitDimensionIds } from "@/services/experiments";
 import { trackSnapshot } from "@/services/track";
+import { isContextualBanditExperiment } from "@/services/contextualBanditAsExperiment";
 import Button from "@/components/Button";
 import RadixButton from "@/ui/Button";
 
@@ -38,6 +39,20 @@ const RefreshSnapshotButton: FC<{
   const { apiCall } = useAuth();
 
   const refreshSnapshot = async () => {
+    if (isContextualBanditExperiment(experiment)) {
+      // CB-backed experiments have no experiment doc behind `experiment.id`
+      // (it's a `cb_` id), so refresh goes through the CB-native REST endpoint
+      // rather than the legacy `/experiment/:id/contextual-bandit/refresh`
+      // route, which 404s with "Experiment not found".
+      await apiCall<{
+        snapshotId: string;
+        cbeId?: string;
+      }>(`/api/v1/contextual-bandits/${experiment.id}/refresh`, {
+        method: "POST",
+      });
+      return;
+    }
+
     // Precomputed dimensions are computed as part of a standard snapshot,
     // so we don't need to pass them to the backend for a new snapshot query
     const snapshotDimension = isDimensionPrecomputed(
@@ -82,7 +97,9 @@ const RefreshSnapshotButton: FC<{
             variant={radixVariant}
             size="sm"
             disabled={loading}
-            setError={(error) => setError(error ?? undefined)}
+            setError={(error) =>
+              setError(typeof error === "string" ? error : undefined)
+            }
             onClick={async () => {
               setLoading(true);
               setLongResult(false);

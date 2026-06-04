@@ -118,7 +118,11 @@ const updateSingleExperiment = async (job: UpdateSingleExpJob) => {
     project: project ?? undefined,
   });
 
-  // Disable auto snapshots for the experiment so it doesn't keep trying to update if schedule is off (non-bandits only)
+  // Disable auto snapshots for the experiment so it doesn't keep trying to
+  // update if schedule is off. MABs maintain their own internal schedule
+  // lifecycle, so don't auto-disable them here. CBs no longer reach this
+  // job (the "contextual-bandit" experimentType enum value was dropped in
+  // PR-8 Commit 4).
   if (
     organization?.settings?.updateSchedule?.type === "never" &&
     experiment.type !== "multi-armed-bandit"
@@ -142,6 +146,13 @@ const updateSingleExperiment = async (job: UpdateSingleExpJob) => {
     if (!datasource) {
       throw new Error("Error refreshing experiment, could not find datasource");
     }
+
+    // Contextual bandits have their own agenda job
+    // (`jobs/updateContextualBanditResults.ts`) and parallel pipeline.
+    // Post-PR-8 they no longer reach this job because the
+    // `"contextual-bandit"` experimentType enum value is gone — the
+    // experiment validator rejects CB-typed docs before this runner
+    // is ever scheduled for them.
 
     const { regressionAdjustmentEnabled, settingsForSnapshotMetrics } =
       await getSettingsForSnapshotMetrics(context, experiment);
@@ -225,8 +236,13 @@ const updateSingleExperiment = async (job: UpdateSingleExpJob) => {
     }
 
     logger.error(e, "Failed to update experiment: " + experimentId);
-    // If we failed to update the experiment, turn off auto-updating for the future (non-bandits only)
-    if (experiment.type === "multi-armed-bandit") return;
+    // If we failed to update the experiment, turn off auto-updating for the
+    // future. MABs are exempt — they have their own retry / lifecycle
+    // handling and we don't want to silently disable them. CBs no longer
+    // reach this job (see CB-typed bail-out removal above).
+    if (experiment.type === "multi-armed-bandit") {
+      return;
+    }
     try {
       await updateExperiment({
         context,

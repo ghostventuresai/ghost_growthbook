@@ -149,6 +149,7 @@ export function generateFeaturesPayload({
   savedGroupsMap,
   includeRuleIds,
   includeExperimentNames,
+  cbMap,
   rampMonitoredRuleMap,
 }: {
   features: FeatureInterface[];
@@ -172,6 +173,8 @@ export function generateFeaturesPayload({
   savedGroupsMap?: Record<string, SavedGroupInterface>;
   includeRuleIds?: boolean;
   includeExperimentNames?: boolean;
+  /** Optional map of experimentId → CB doc for contextual-bandit payload injection. */
+  cbMap?: Map<string, import("shared/validators").ContextualBanditInterface>;
   rampMonitoredRuleMap?: Map<string, RampMonitoredRuleInfo>;
 }): Record<string, FeatureDefinition> {
   const defs: Record<string, FeatureDefinition> = {};
@@ -203,6 +206,7 @@ export function generateFeaturesPayload({
         includeTagsInMetadata,
       },
       projectsMap,
+      cbMap,
     });
     if (def) {
       defs[feature.id] = def;
@@ -1135,6 +1139,43 @@ export async function buildSDKPayloadForConnection(
     projectsMap = new Map(allProjects.map((p) => [p.id, p]));
   }
 
+  // Pre-fetch CB docs so the payload builder can inject per-context weights
+  // without additional async calls per rule. Sourced exclusively from
+  // `contextual-bandit-ref` feature rules now that PR-8 removed the
+  // experiment-derived path: CBs no longer live behind a paired Experiment
+  // doc, so the legacy `exp.contextualBanditId` collection step is gone.
+  let cbMap:
+    | Map<string, import("shared/validators").ContextualBanditInterface>
+    | undefined;
+  const cbIdsFromRules: string[] = [];
+  for (const feature of filteredFeatures) {
+    // v2 schema keeps rules on the top-level `feature.rules` array; v0/v1
+    // legacy shapes are normalized before reaching here, so walking the top
+    // level is sufficient. The CB-ref branch in `getFeatureDefinition`
+    // looks up the cached CB by id, so we just need to surface every
+    // referenced CB id here.
+    const rules = feature.rules ?? [];
+    for (const rule of rules) {
+      if (rule.type === "contextual-bandit-ref" && rule.contextualBanditId) {
+        cbIdsFromRules.push(rule.contextualBanditId);
+      }
+    }
+  }
+  const cbIds = Array.from(new Set(cbIdsFromRules));
+  if (cbIds.length > 0) {
+    const cbDocs = await Promise.all(
+      cbIds.map((id) => context.models.contextualBandits.getById(id)),
+    );
+    cbMap = new Map(
+      cbDocs
+        .filter(
+          (cb): cb is import("shared/validators").ContextualBanditInterface =>
+            cb !== null,
+        )
+        .map((cb) => [cb.id, cb]),
+    );
+  }
+
   const featureDefinitions = generateFeaturesPayload({
     features: filteredFeatures,
     environment,
@@ -1156,6 +1197,7 @@ export async function buildSDKPayloadForConnection(
     allowedCustomFieldsInMetadata,
     includeTagsInMetadata,
     projectsMap,
+    cbMap,
     rampMonitoredRuleMap: data.rampMonitoredRuleMap,
   });
 
@@ -1769,6 +1811,13 @@ export function normalizeRuleForApi(rule: FeatureRule): ApiFeatureRule {
         type: "experiment-ref",
         variations: rule.variations,
         experimentId: rule.experimentId,
+      };
+    case "contextual-bandit-ref":
+      return {
+        ...base,
+        type: "contextual-bandit-ref",
+        variations: rule.variations,
+        contextualBanditId: rule.contextualBanditId,
       };
     case "safe-rollout":
       return {

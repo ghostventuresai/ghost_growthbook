@@ -21,6 +21,7 @@ import {
 import { HoldoutInterfaceStringDates } from "shared/validators";
 import { format } from "date-fns-tz";
 import Tooltip from "@/components/Tooltip/Tooltip";
+import { isContextualBanditExperiment } from "@/services/contextualBanditAsExperiment";
 import { useAuth } from "@/services/auth";
 import { Tabs, TabsList, TabsTrigger } from "@/ui/Tabs";
 import Avatar from "@/ui/Avatar";
@@ -247,6 +248,7 @@ export default function ExperimentHeader({
   const disableHealthTab = isUsingHealthUnsupportDatasource;
 
   const isBandit = experiment.type === "multi-armed-bandit";
+  const isContextualBandit = isContextualBanditExperiment(experiment);
   const isHoldout = experiment.type === "holdout";
 
   const hasResults = !!analysis?.results?.[0];
@@ -310,7 +312,15 @@ export default function ExperimentHeader({
       }
     }
 
-    if (isHoldout) {
+    if (isContextualBandit) {
+      // CB-backed experiments have no experiment doc behind `experiment.id`
+      // (it's a `cb_` id). Status changes go through the CB-native REST
+      // lifecycle endpoint instead of the legacy `/experiment/:id/status`
+      // route, which would 404 with "Experiment not found".
+      await apiCall(`/api/v1/contextual-bandits/${experiment.id}/start`, {
+        method: "POST",
+      });
+    } else if (isHoldout) {
       await apiCall(`/holdout/${holdout?.id}/edit-status`, {
         method: "POST",
         body: JSON.stringify({
@@ -1230,33 +1240,34 @@ export default function ExperimentHeader({
                     <Flex align="center" className="flex-1">
                       <TabsTrigger value="overview">Overview</TabsTrigger>
                       <TabsTrigger value="results">Results</TabsTrigger>
-                      {isBandit ? (
+                      {isBandit && !isContextualBandit ? (
                         <TabsTrigger value="explore">Explore</TabsTrigger>
                       ) : null}
-                      {!isBandit && !isHoldout && (
+                      {!isBandit && !isHoldout && !isContextualBandit && (
                         <TabsTrigger value="dashboards">Dashboards</TabsTrigger>
                       )}
-                      {disableHealthTab ? (
-                        <DisabledHealthTabTooltip reason="UNSUPPORTED_DATASOURCE">
-                          <TabsTrigger disabled value="health">
+                      {!isContextualBandit &&
+                        (disableHealthTab ? (
+                          <DisabledHealthTabTooltip reason="UNSUPPORTED_DATASOURCE">
+                            <TabsTrigger disabled value="health">
+                              Health
+                            </TabsTrigger>
+                          </DisabledHealthTabTooltip>
+                        ) : (
+                          <TabsTrigger
+                            value="health"
+                            onClick={() => {
+                              track("Open health tab", { source: "tab-click" });
+                            }}
+                          >
                             Health
+                            {healthNotificationCount > 0 ? (
+                              <Avatar size="sm" ml="2" color="red">
+                                {healthNotificationCount}
+                              </Avatar>
+                            ) : null}
                           </TabsTrigger>
-                        </DisabledHealthTabTooltip>
-                      ) : (
-                        <TabsTrigger
-                          value="health"
-                          onClick={() => {
-                            track("Open health tab", { source: "tab-click" });
-                          }}
-                        >
-                          Health
-                          {healthNotificationCount > 0 ? (
-                            <Avatar size="sm" ml="2" color="red">
-                              {healthNotificationCount}
-                            </Avatar>
-                          ) : null}
-                        </TabsTrigger>
-                      )}
+                        ))}
                       {hasMultiplePhases ? (
                         <>
                           <div className="flex-1" />

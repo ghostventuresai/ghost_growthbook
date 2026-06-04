@@ -38,6 +38,13 @@ export function getBanditVariationPeriodWeights(
 export function getBanditDates(
   banditSettings: SnapshotBanditSettings | undefined,
 ): Date[] | undefined {
+  // Contextual bandits weight variations in TypeScript from raw summable stats,
+  // so they skip the multi-armed-bandit period weighting and run through the
+  // same aggregation as a standard experiment. Short-circuit here so every
+  // caller treats the CB path as "no bandit dates" without re-checking.
+  if (banditSettings?.contextualBandit) {
+    return undefined;
+  }
   const historicalWeights = banditSettings?.historicalWeights;
   if (!Array.isArray(historicalWeights) || historicalWeights.length === 0) {
     return undefined;

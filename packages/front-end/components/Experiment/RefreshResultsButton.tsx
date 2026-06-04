@@ -15,11 +15,22 @@ import { useDefinitions } from "@/services/DefinitionsContext";
 import { useUser } from "@/services/UserContext";
 import { getHonoredPrecomputedUnitDimensionIds } from "@/services/experiments";
 import { trackSnapshot } from "@/services/track";
+import { isContextualBanditExperiment } from "@/services/contextualBanditAsExperiment";
 import RunQueriesButton from "@/components/Queries/RunQueriesButton";
 import ExperimentRefreshSnapshotButton from "@/components/Experiment/RefreshSnapshotButton";
 import SafeRolloutRefreshSnapshotButton from "@/components/SafeRollout/RefreshSnapshotButton";
 
 export type EntityType = "experiment" | "holdout" | "safe-rollout";
+
+function formatRefreshError(e: unknown): string {
+  if (e instanceof Error && e.message) {
+    return e.message;
+  }
+  if (typeof e === "string" && e) {
+    return e;
+  }
+  return "There was an error updating results";
+}
 
 export interface RefreshResultsButtonProps<
   T extends {
@@ -102,7 +113,12 @@ export default function RefreshResultsButton<
   const snapshotEndpoint =
     entityType === "safe-rollout"
       ? `/safe-rollout/${entityId}/snapshot`
-      : `/experiment/${entityId}/snapshot`;
+      : isContextualBanditExperiment(experiment)
+        ? // CB-backed experiments use the CB-native REST refresh endpoint; the
+          // legacy `/experiment/:id/contextual-bandit/refresh` route 404s
+          // because `entityId` is a `cb_` id, not an experiment id.
+          `/api/v1/contextual-bandits/${entityId}/refresh`
+        : `/experiment/${entityId}/snapshot`;
 
   return (
     <>
@@ -150,6 +166,11 @@ export default function RefreshResultsButton<
                   snapshotEndpoint,
                   { method: "POST" },
                 );
+              } else if (isContextualBanditExperiment(experiment)) {
+                await apiCall<{ snapshotId: string; cbeId?: string }>(
+                  snapshotEndpoint,
+                  { method: "POST" },
+                );
               } else {
                 const res = await apiCall<{
                   snapshot: ExperimentSnapshotInterface;
@@ -169,7 +190,7 @@ export default function RefreshResultsButton<
               onSuccess?.();
               setRefreshError("");
             } catch (e) {
-              setRefreshError(e.message);
+              setRefreshError(formatRefreshError(e));
             } finally {
               // Always refresh, regardless of success or failure
               // to give the UI a chance to catch up

@@ -27,6 +27,7 @@ import { getIdentitiesCTE } from "back-end/src/integrations/sql/ctes/identities-
 import { getMetricData } from "back-end/src/integrations/sql/fact-metrics/metric-data";
 import { processActivationMetric } from "back-end/src/integrations/sql/processing/process-activation-metric";
 import { processDimensions } from "back-end/src/integrations/sql/processing/process-dimensions";
+import { appendContextualBanditTargetingAttributeCols } from "back-end/src/integrations/sql/ctes/contextual-bandit-experiment-units-cte";
 import { getQuantileGridColumns } from "back-end/src/integrations/sql/columns/quantile-grid-columns";
 import { getQuantileSketchGridColumns } from "back-end/src/integrations/sql/columns/quantile-sketch-grid-columns";
 
@@ -133,7 +134,14 @@ export function getExperimentFactMetricsQuery(
   // Get date range for experiment and analysis
   const endDate: Date = getExperimentEndDate(settings, maxHoursToConvert);
 
+  // Contextual bandits weight variations in TypeScript from raw summable stats,
+  // so they skip the multi-armed-bandit period weighting and run through the
+  // same aggregation as a standard experiment (just with the attr_cb_* context
+  // columns appended to the dimensions). `getBanditDates` returns undefined
+  // when `contextualBandit` is set, which short-circuits the CB path here.
   const banditDates = getBanditDates(settings.banditSettings);
+  const poolRegressionTheta =
+    settings.banditSettings?.poolRegressionTheta !== false;
 
   const dimensionCols: DimensionColumnData[] = params.dimensions.map((d) =>
     getDimensionCol(dialect, d),
@@ -147,6 +155,12 @@ export function getExperimentFactMetricsQuery(
       value: dialect.castToString("'All'"),
     });
   }
+
+  appendContextualBanditTargetingAttributeCols(
+    dialect,
+    dimensionCols,
+    settings,
+  );
 
   const computeOnActivatedUsersOnly =
     activationMetric !== null &&
@@ -642,6 +656,7 @@ export function getExperimentFactMetricsQuery(
             factTablesWithIndices,
             regressionAdjustedTableIndices,
             percentileTableIndices,
+            poolRegressionTheta,
           })
         : `
     -- One row per variation/dimension with aggregations

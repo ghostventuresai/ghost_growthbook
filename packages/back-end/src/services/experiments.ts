@@ -95,7 +95,7 @@ import {
   ExperimentSnapshotAnalysis,
   ExperimentSnapshotAnalysisSettings,
   ExperimentSnapshotInterface,
-  ExperimentSnapshotSettings,
+  SnapshotMetricRequest,
   SnapshotTriggeredBy,
   SnapshotType,
   SnapshotBanditSettings,
@@ -493,7 +493,7 @@ export function getSnapshotSettings({
   datasource?: DataSourceInterface;
   useStickyBucketing?: boolean;
   eligiblePrecomputedUnitDimensionIds?: string[];
-}): ExperimentSnapshotSettings {
+}): SnapshotMetricRequest {
   const phase = experiment.phases[phaseIndex];
   if (!phase) {
     throw new Error("Invalid snapshot phase");
@@ -1341,7 +1341,7 @@ async function planSnapshotQueryRunner({
   organization: OrganizationInterface;
   datasource: DataSourceInterface;
   integration: SourceIntegrationInterface;
-  snapshotSettings: ExperimentSnapshotSettings;
+  snapshotSettings: SnapshotMetricRequest;
   metricMap: Map<string, ExperimentMetricInterface>;
   factTableMap: FactTableMap;
   experiment: ExperimentInterface;
@@ -4315,9 +4315,28 @@ export function updateExperimentApiPayloadToInterface(
   return changes;
 }
 
+/**
+ * Narrow input shape for `getSettingsForSnapshotMetrics` — only the metric-list
+ * + RA + metric-override fields the helper actually reads. Widened from
+ * `ExperimentInterface` so the contextual-bandit snapshot orchestrator
+ * (which has a `ContextualBanditInterface`, not an `ExperimentInterface`)
+ * can call the same helper without a cast. Both
+ * `ExperimentInterface` and `ContextualBanditInterface` are assignable to
+ * this shape today (PR-2 added the CB-native metric fields).
+ */
+export type SnapshotMetricsLike = Pick<
+  ExperimentInterface,
+  | "goalMetrics"
+  | "secondaryMetrics"
+  | "guardrailMetrics"
+  | "activationMetric"
+  | "metricOverrides"
+  | "regressionAdjustmentEnabled"
+>;
+
 export async function getSettingsForSnapshotMetrics(
   context: ReqContext | ApiReqContext,
-  experiment: ExperimentInterface,
+  experiment: SnapshotMetricsLike,
 ): Promise<{
   regressionAdjustmentEnabled: boolean;
   settingsForSnapshotMetrics: MetricSnapshotSettings[];
@@ -4992,6 +5011,139 @@ export async function computeResultsStatus({
   };
 }
 
+export async function validateContextualBanditExperimentForSave(
+  context: ReqContext,
+  params: {
+    type?: string;
+    datasourceId?: string;
+    exposureQueryId?: string;
+    datasource?: DataSourceInterface | null;
+    /** Goal metric IDs; the first is the contextual bandit decision metric. */
+    goalMetrics?: string[];
+    /** If provided, the function will block datasource/EAQ changes for this existing experiment. */
+    existingExperiment?: ExperimentInterface;
+  },
+): Promise<void> {
+  if (params.type !== "contextual-bandit") {
+    return;
+  }
+
+  // Contextual bandits require the decision metric (first goal metric) to be a
+  // fact metric.
+  const decisionMetricId = params.goalMetrics?.[0];
+  if (decisionMetricId && !isFactMetricId(decisionMetricId)) {
+    throw new Error("Contextual bandit decision metric must be a fact metric.");
+  }
+
+  // Block datasource / exposureQueryId changes for existing contextual-bandit experiments
+  if (params.existingExperiment?.contextualBanditId) {
+    const existing = params.existingExperiment;
+    if (
+      params.datasourceId !== undefined &&
+      params.datasourceId !== existing.datasource
+    ) {
+      throw new Error(
+        "Cannot change datasource on a contextual bandit experiment after it has been created.",
+      );
+    }
+    if (
+      params.exposureQueryId !== undefined &&
+      params.exposureQueryId !== existing.exposureQueryId
+    ) {
+      throw new Error(
+        "Cannot change exposure query on a contextual bandit experiment after it has been created.",
+      );
+    }
+  }
+
+  const datasource =
+    params.datasource ??
+    (params.datasourceId
+      ? await getDataSourceById(context, params.datasourceId)
+      : null);
+  if (params.datasourceId && !datasource) {
+    throw new Error("Invalid datasource: " + params.datasourceId);
+  }
+  assertContextualBanditExperimentFieldsValid({
+    experimentType: params.type,
+    exposureQueryId: params.exposureQueryId,
+    exposureQueries: datasource?.settings?.queries?.exposure,
+  });
+}
+
+/**
+ * Creates the linked ContextualBandit doc when a new contextual bandit
+ * experiment is saved, and patches the experiment with `contextualBanditId`.
+ *
+ * Idempotent: if a CB doc already exists for the experiment it is a no-op.
+ */
+export async function maybeCreateContextualBanditDoc(
+  context: ReqContext,
+  experiment: ExperimentInterface,
+): Promise<void> {
+  // TODO(holdout-v1.5): when holdout ships,
+  // `createContextualExperimentInterface` (per the original engineering plan)
+  // will need a sibling holdout-experiment doc, and the bandit creation flow
+  // will create both. See contextual-bandit-fix-prompt.md.
+  if (experiment.type !== "contextual-bandit") return;
+
+  // Defense-in-depth: every code path that creates a CB experiment should
+  // already have gated on this feature flag, but block here too so a future
+  // caller can't accidentally bypass licensing.
+  if (!context.hasPremiumFeature("contextual-bandits")) {
+    context.throwPlanDoesNotAllowError(
+      "Contextual Bandits require an Enterprise plan.",
+    );
+  }
+
+  const existing = await context.models.contextualBandits.getByExperimentId(
+    experiment.id,
+  );
+  if (existing) {
+    if (!experiment.contextualBanditId) {
+      await updateExperiment({
+        context,
+        experiment,
+        changes: { contextualBanditId: existing.id },
+      });
+    }
+    return;
+  }
+  if (experiment.contextualBanditId) return;
+
+  const datasource = experiment.datasource
+    ? await getDataSourceById(context, experiment.datasource)
+    : null;
+  const eaq = datasource?.settings?.queries?.exposure?.find(
+    (q) => q.id === experiment.exposureQueryId,
+  );
+
+  const cb = await context.models.contextualBandits.create({
+    experiment: experiment.id,
+    datasourceId: experiment.datasource ?? "",
+    exposureQueryId: experiment.exposureQueryId ?? "",
+    contextualAttributes: eaq?.targetingAttributeColumns ?? [],
+    maxContexts: 300,
+    treeModel: "regression_tree",
+    minUsersPerLeaf: 100,
+    maxLeaves: 12,
+    // TODO(holdout-v1.5): inert defaults; the model also declares defaultValues
+    // for these so future create-sites (migrations, dangerous bypass paths)
+    // don't need to repeat them.
+    holdoutPercent: 0,
+    stickyBucketing: false,
+    canonicalFormVersion: 1,
+    phases: [{ dateStarted: new Date(), currentLeafWeights: [] }],
+  });
+
+  // Back-patch the experiment doc so callers can discover the CB doc
+  await updateExperiment({
+    context,
+    experiment,
+    changes: { contextualBanditId: cb.id },
+  });
+}
+
 export async function validateExperimentData(
   context: ReqContext,
   data: Partial<ExperimentInterfaceStringDates>,
@@ -5047,6 +5199,14 @@ export async function validateExperimentData(
       }
     }
   }
+
+  await validateContextualBanditExperimentForSave(context, {
+    type: data.type,
+    datasourceId: data.datasource,
+    exposureQueryId: data.exposureQueryId,
+    datasource,
+    goalMetrics: data.goalMetrics,
+  });
 
   return { metricIds, datasource, invalidMetricIds };
 }

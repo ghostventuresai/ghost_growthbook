@@ -54,6 +54,7 @@ import {
   simpleCompletion,
 } from "back-end/src/enterprise/services/ai";
 import { getObjectDiff } from "back-end/src/events/handlers/webhooks/event-webhooks-utils";
+import { ContextualBanditModel } from "back-end/src/enterprise/models/ContextualBanditModel";
 import { IdeaDocument } from "./IdeasModel";
 import { addTags } from "./TagModel";
 import { createEvent } from "./EventModel";
@@ -392,6 +393,28 @@ export const ExperimentModel = mongoose.model<ExperimentInterface>(
   experimentSchema,
 );
 
+export function applyExperimentTypeQuery(
+  query: FilterQuery<ExperimentDocument>,
+  type?: ExperimentType,
+) {
+  if (type === "standard") {
+    query.type = { $in: ["standard", null] };
+    return;
+  }
+
+  if (type === "multi-armed-bandit") {
+    query.type = "multi-armed-bandit";
+    return;
+  }
+
+  if (type) {
+    query.type = type;
+    return;
+  }
+
+  query.type = { $ne: "holdout" };
+}
+
 /**
  * Convert the Mongo document to an ExperimentInterface, omitting Mongo default fields __v, _id
  * @param doc
@@ -496,15 +519,7 @@ export async function getAllExperiments(
     query.status = status;
   }
 
-  if (type === "multi-armed-bandit") {
-    query.type = "multi-armed-bandit";
-  } else if (type === "standard") {
-    query.type = { $in: ["standard", null] };
-  } else if (type === "holdout") {
-    query.type = "holdout";
-  } else if (!type) {
-    query.type = { $ne: "holdout" };
-  }
+  applyExperimentTypeQuery(query, type);
 
   return await findExperiments(context, query, undefined, sortBy);
 }
@@ -512,11 +527,13 @@ export async function getAllExperiments(
 export async function hasArchivedExperiments(
   context: ReqContext | ApiReqContext,
   project?: string,
+  type?: ExperimentType,
 ): Promise<boolean> {
   const query: FilterQuery<ExperimentDocument> = {
     organization: context.org.id,
     archived: true,
   };
+  applyExperimentTypeQuery(query, type);
 
   if (project) {
     query.project = project;
@@ -2104,6 +2121,18 @@ const onExperimentDelete = async (
       experiment,
       organization: context.org,
     });
+
+  // Cascade-delete any paired CB doc that still references this
+  // experiment via the legacy `experiment` FK. CBs no longer carry a
+  // primary `experiment` reference post-PR-8, but the FK-keyed
+  // `deleteForExperiment` model helper stays until Commits 5–6 remove
+  // the bridge layer.
+  try {
+    const cbModel = new ContextualBanditModel(context);
+    await cbModel.deleteForExperiment(experiment.id);
+  } catch (e) {
+    logger.error(e, "Failed to cascade-delete contextual bandit doc");
+  }
 };
 
 export async function hasNonDemoExperiment(
