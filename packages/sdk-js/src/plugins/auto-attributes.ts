@@ -9,6 +9,13 @@ export type AutoAttributeSettings = {
   uuidKey?: string;
   uuid?: string;
   uuidAutoPersist?: boolean;
+  sessionId?: string;
+  sessionIdleTimeoutMs?: number;
+};
+
+type StoredSession = {
+  id: string;
+  lastTouchedAt: number;
 };
 
 function getBrowserDevice(ua: string): { browser: string; deviceType: string } {
@@ -44,7 +51,9 @@ export function autoAttributesPlugin(settings: AutoAttributeSettings = {}) {
   }
 
   const COOKIE_NAME = settings.uuidCookieName || "gbuuid";
+  const SESSION_STORAGE_KEY = "gb_session";
   const uuidKey = settings.uuidKey || "id";
+  const sessionIdleTimeoutMs = settings.sessionIdleTimeoutMs ?? 30 * 60 * 1000;
   let uuid = settings.uuid || "";
   function persistUUID() {
     setCookie(COOKIE_NAME, uuid);
@@ -60,6 +69,63 @@ export function autoAttributesPlugin(settings: AutoAttributeSettings = {}) {
     // Generate a new UUID
     uuid = genUUID(window.crypto);
     return uuid;
+  }
+
+  let inMemorySessionFallback: StoredSession | null = null;
+
+  function persistSession(session: StoredSession): void {
+    try {
+      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+    } catch {
+      inMemorySessionFallback = session;
+    }
+  }
+
+  function getOrCreateSessionId(): string {
+    const now = Date.now();
+
+    // Customer-supplied ID wins unconditionally and is persisted so the
+    // value reads the same on every subsequent call.
+    if (settings.sessionId) {
+      const fresh: StoredSession = {
+        id: settings.sessionId,
+        lastTouchedAt: now,
+      };
+      persistSession(fresh);
+      return fresh.id;
+    }
+
+    // No customer-supplied ID — read from storage with idle-window check.
+    let stored: StoredSession | null = null;
+    try {
+      const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
+      if (raw) stored = JSON.parse(raw) as StoredSession;
+    } catch {
+      // sessionStorage disabled — fall through to in-memory
+      stored = inMemorySessionFallback;
+    }
+
+    // Existing session still inside its sliding idle window — bump and reuse.
+    if (
+      stored &&
+      typeof stored.id === "string" &&
+      stored.id &&
+      typeof stored.lastTouchedAt === "number" &&
+      now - stored.lastTouchedAt < sessionIdleTimeoutMs
+    ) {
+      stored.lastTouchedAt = now;
+      persistSession(stored);
+      return stored.id;
+    }
+
+    // No valid session — generate one with the same UUID helper used
+    // elsewhere in this plugin (gbuuid cookie path).
+    const fresh: StoredSession = {
+      id: genUUID(window.crypto),
+      lastTouchedAt: now,
+    };
+    persistSession(fresh);
+    return fresh.id;
   }
 
   // Listen for a custom event to persist the UUID cookie
@@ -82,8 +148,11 @@ export function autoAttributesPlugin(settings: AutoAttributeSettings = {}) {
     return {
       ...getDataLayerVariables(),
       [uuidKey]: _uuid,
+      session_id: getOrCreateSessionId(),
       ...getURLAttributes(url),
       pageTitle: document.title,
+      viewportWidth: window.innerWidth || 0,
+      viewportHeight: window.innerHeight || 0,
       ...getBrowserDevice(ua),
       ...getUtmAttributes(url),
     };
